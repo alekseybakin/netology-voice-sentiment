@@ -1,0 +1,4 @@
+-r requirements-ml.txt
+Flask==3.1.2
+faster-whisper==1.2.1
+av==15.1.0

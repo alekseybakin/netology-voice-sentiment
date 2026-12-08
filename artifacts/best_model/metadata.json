@@ -1,0 +1,21 @@
+{
+  "language": "en",
+  "labels": [
+    {
+      "value": "negative",
+      "name": "Негативная тональность",
+      "explanation": "Судя по отзыву, фильм автору не понравился."
+    },
+    {
+      "value": "positive",
+      "name": "Позитивная тональность",
+      "explanation": "Судя по отзыву, фильм автору понравился."
+    }
+  ],
+  "source": "https://www.cs.cornell.edu/people/pabo/movie-review-data/rt-polaritydata.tar.gz",
+  "task": "sentiment",
+  "selection": "validation macro-F1",
+  "validation_macro_f1": 0.766083230070219,
+  "model": "logreg",
+  "max_length": 128
+}

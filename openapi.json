@@ -1,0 +1,44 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Тональность голосового отзыва", "version": "1.0"},
+  "servers": [{"url": "http://127.0.0.1:8000"}],
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {"200": {"description": "Классификатор и ASR загружены"}}
+      }
+    },
+    "/classify": {
+      "post": {
+        "security": [{"apiKey": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Результат классификации",
+            "content": {"application/json": {"schema": {
+              "type": "object",
+              "required": ["label", "label_name", "explanation", "transcript"],
+              "properties": {
+                "label": {"type": "integer", "enum": [0, 1], "description": "0 – негативная, 1 – позитивная"},
+                "label_name": {"type": "string"},
+                "explanation": {"type": "string"},
+                "transcript": {"type": "string"}
+              }
+            }}}
+          },
+          "400": {"description": "Пустое или повреждённое аудио"},
+          "401": {"description": "Отсутствует верный ключ сервера"},
+          "413": {"description": "Файл превышает 20 000 000 байт"},
+          "415": {"description": "Неверный Content-Type"},
+          "422": {"description": "Речь не обнаружена"}
+        }
+      }
+    }
+  },
+  "components": {"securitySchemes": {
+    "apiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}
+  }}
+}

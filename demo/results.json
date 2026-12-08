@@ -1,0 +1,10 @@
+[
+  {
+    "file": "negative.ogg",
+    "reply": "Класс 0 – Негативная тональность\nСудя по отзыву, фильм автору не понравился.\n\nРаспознанный текст\nThis movie was terrible, the plot was boring, the acting was awful, and I wish I had never watched it."
+  },
+  {
+    "file": "positive.ogg",
+    "reply": "Класс 1 – Позитивная тональность\nСудя по отзыву, фильм автору понравился.\n\nРаспознанный текст\nI loved this movie, the acting was wonderful, the story was moving, and I would gladly watch it again."
+  }
+]

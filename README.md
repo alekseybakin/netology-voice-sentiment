@@ -1,5 +1,7 @@
 # Кейс 2. Тональность голосовых отзывов в Telegram
 
+[Открыть ноутбук в Colab](https://colab.research.google.com/github/alekseybakin/netology-voice-sentiment/blob/main/classification.ipynb) · [Коммит с кодом и результатами эксперимента](https://github.com/alekseybakin/netology-voice-sentiment/commit/dcb2317e92feb1ad2e33e9477b664a2c27f7e1c2).
+
 Отправьте боту англоязычный отзыв о фильме. В ответ он пришлёт расшифровку и тональность.
 
 | Код | Класс |

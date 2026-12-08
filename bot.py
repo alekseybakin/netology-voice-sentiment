@@ -8,14 +8,16 @@ from telegram import Update
 from telegram.error import TelegramError
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
-MAX_AUDIO_BYTES = 20_000_000
+from audio_config import MAX_AUDIO_BYTES
+
 LOGGER = logging.getLogger(__name__)
 
 
 async def classify_audio(url: str, key: str, audio: bytes) -> dict:
     async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=10.0)) as client:
         response = await client.post(
-            f"{url.rstrip('/')}/classify", content=audio,
+            f"{url.rstrip('/')}/classify",
+            content=audio,
             headers={"Content-Type": "application/octet-stream", "X-API-Key": key},
         )
     response.raise_for_status()
@@ -65,7 +67,14 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         }
         reply = messages.get(status, "Сервер временно недоступен.")
         LOGGER.warning("Классификация завершилась с кодом HTTP %d", status)
-    except (TelegramError, httpx.RequestError, AttributeError, KeyError, TypeError, ValueError) as error:
+    except (
+        TelegramError,
+        httpx.RequestError,
+        AttributeError,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as error:
         LOGGER.warning("Обработка аудио завершилась ошибкой %s", type(error).__name__)
         reply = "Не удалось обработать аудио. Попробуйте ещё раз."
     await message.reply_text(reply)
@@ -79,13 +88,16 @@ def main() -> None:
     logging.basicConfig(level=logging.WARNING)
     app = Application.builder().token(token).concurrent_updates(4).build()
     app.bot_data.update(
-        api_key=api_key, server_url=os.getenv("SERVER_URL", "http://127.0.0.1:8000"),
+        api_key=api_key,
+        server_url=os.getenv("SERVER_URL", "http://127.0.0.1:8000"),
     )
     private = filters.ChatType.PRIVATE
     app.add_handler(CommandHandler(["start", "help"], start, filters=private))
-    app.add_handler(MessageHandler(private & (
-        filters.VOICE | filters.AUDIO | filters.Document.AUDIO
-    ), handle_audio))
+    app.add_handler(
+        MessageHandler(
+            private & (filters.VOICE | filters.AUDIO | filters.Document.AUDIO), handle_audio
+        )
+    )
     app.run_polling(allowed_updates=["message"])
 
 

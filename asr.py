@@ -20,7 +20,10 @@ class SpeechRecognizer:
 
         try:
             segments, _ = self.model.transcribe(
-                audio, language=self.language, vad_filter=True, beam_size=3,
+                audio,
+                language=self.language,
+                vad_filter=True,
+                beam_size=3,
                 condition_on_previous_text=False,
             )
             return " ".join(segment.text.strip() for segment in segments).strip()

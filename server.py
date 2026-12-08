@@ -9,11 +9,13 @@ from threading import Lock
 from flask import Flask, jsonify, request
 
 from asr import InvalidAudio, SpeechRecognizer
+from audio_config import MAX_AUDIO_BYTES
+from classifier import Classifier, load_classifier
 
-MAX_AUDIO_BYTES = 20_000_000
+DEFAULT_MODEL_DIR = Path(__file__).resolve().parent / "artifacts" / "best_model"
 
 
-def create_app(predictor, recognizer, api_key: str) -> Flask:
+def create_app(predictor: Classifier, recognizer: SpeechRecognizer, api_key: str) -> Flask:
     if not api_key:
         raise ValueError("Ключ сервера не может быть пустым.")
     app = Flask(__name__)
@@ -49,23 +51,29 @@ def create_app(predictor, recognizer, api_key: str) -> Flask:
             label = predictor.predict(transcript)
         info = predictor.metadata["labels"][label]
         return jsonify(
-            label=label, label_name=info["name"],
-            explanation=info["explanation"], transcript=transcript,
+            label=label,
+            label_name=info["name"],
+            explanation=info["explanation"],
+            transcript=transcript,
         )
 
     return app
 
 
-def main() -> None:
-    from models import load_classifier
-
+def build_app() -> Flask:
     api_key = os.environ.get("CASE_API_KEY")
     if not api_key:
         raise SystemExit("Задайте CASE_API_KEY.")
-    default_path = Path(__file__).resolve().parent / "artifacts" / "best_model"
-    predictor = load_classifier(Path(os.environ.get("MODEL_DIR", default_path)))
+    predictor = load_classifier(Path(os.environ.get("MODEL_DIR", DEFAULT_MODEL_DIR)))
     recognizer = SpeechRecognizer(predictor.metadata["language"], os.getenv("ASR_MODEL", "base"))
-    create_app(predictor, recognizer, api_key).run(
+    return create_app(predictor, recognizer, api_key)
+
+
+def main() -> None:
+    from waitress import serve
+
+    serve(
+        build_app(),
         host=os.getenv("SERVER_HOST", "127.0.0.1"),
         port=int(os.getenv("SERVER_PORT", "8000")),
     )

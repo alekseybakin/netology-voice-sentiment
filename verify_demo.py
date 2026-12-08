@@ -14,9 +14,12 @@ import httpx
 from werkzeug.serving import make_server
 
 from asr import SpeechRecognizer
+from audio_config import MAX_AUDIO_BYTES
 from bot import handle_audio
-from models import load_classifier
-from server import MAX_AUDIO_BYTES, create_app
+from classifier import load_classifier
+from server import DEFAULT_MODEL_DIR, create_app
+
+DEMO_DIR = Path(__file__).resolve().parent / "demo"
 
 
 def silent_audio() -> bytes:
@@ -46,7 +49,9 @@ class DemoTelegram:
 
     async def classify(self, url, key):
         voice = SimpleNamespace(file_id=self.path.name, file_size=self.path.stat().st_size)
-        message = SimpleNamespace(voice=voice, audio=None, document=None, reply_text=self.reply_text)
+        message = SimpleNamespace(
+            voice=voice, audio=None, document=None, reply_text=self.reply_text
+        )
         update = SimpleNamespace(effective_message=message)
         context = SimpleNamespace(bot=self, bot_data={"server_url": url, "api_key": key})
         await handle_audio(update, context)
@@ -75,7 +80,7 @@ def check_http(url, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asr-model", default="base")
-    parser.add_argument("--model-dir", type=Path, default=Path("artifacts/best_model"))
+    parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     classifier = load_classifier(args.model_dir)
@@ -89,7 +94,7 @@ def main():
     results = []
     try:
         for name, expected in [("negative", 0), ("positive", 1)]:
-            telegram = DemoTelegram(Path(f"demo/{name}.ogg"))
+            telegram = DemoTelegram(DEMO_DIR / f"{name}.ogg")
             reply = asyncio.run(telegram.classify(url, api_key))
             assert reply.startswith(f"Класс {expected} – "), reply
             results.append({"file": telegram.path.name, "reply": reply})

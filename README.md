@@ -9,6 +9,8 @@
 | 0 | Негативная тональность |
 | 1 | Позитивная тональность |
 
+Материалы к домашним заданиям. [Карточка модели](model_card.md) · [Место модели в процессе](Model_BPMN.md) · [Проект автоматического переобучения](Model_retrain_BPMN.md).
+
 ## 1. Обучение и оценка
 
 В ноутбуке сравниваю логистическую регрессию, TextCNN и BERT на коротких киноотзывах Rotten Tomatoes (Cornell Sentence Polarity Dataset v1.0, Pang и Lee, 2005). Там же собраны метрики, матрицы ошибок и примеры, на которых ошиблись модели. [Ноутбук](classification.ipynb). [Корпус и описание разметки](https://www.cs.cornell.edu/people/pabo/movie-review-data/).
@@ -21,37 +23,45 @@
 
 В сохранённом прогоне использовал синтезатор macOS. В Colab его заменяет eSpeak NG, поэтому число принятых вариантов может отличаться. Ноутбук сохраняет записи в `artifacts/tts/audio`. [Журнал сохранённого прогона](artifacts/tts/manifest.csv).
 
-## 2. Распознавание аудио
+## 2. Окружение и проверка кода
 
-Для запуска нужен Python 3.12. При первом вызове Faster Whisper скачает модель `base`. Скрипт читает OGG/Opus, WAV и MP3.
+Установите Python 3.12 и Poetry 2.2 или новее. Из корня репозитория выполните:
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-server.txt -r requirements-bot.txt
-python asr.py demo/positive.ogg --language en
+poetry env use python3.12
+poetry sync
+poetry run pre-commit install
+poetry run pre-commit run --all-files
+```
+
+Poetry создаёт `.venv` рядом с `pyproject.toml` и устанавливает версии из `poetry.lock`. Git игнорирует само окружение и файлы `.env`. Для запуска сервиса без инструментов разработки используйте `poetry sync --only main`. Для локальных экспериментов или загрузки экспорта TextCNN/BERT добавьте экспериментальные зависимости командой `poetry sync --with train`.
+
+Pre-commit запускает Ruff для проверки импорта, распространённых ошибок и формата Python-кода. Вручную форматирование можно применить командой `poetry run ruff format *.py`.
+
+При первом вызове Faster Whisper скачивает модель `base`. Скрипт распознаёт речь в OGG/Opus, WAV и MP3.
+
+```bash
+poetry run python asr.py demo/positive.ogg --language en
 ```
 
 ## 3. Сервер и Telegram
 
 Бот скачивает аудио из Telegram и отправляет его на `POST /classify`. Сервер распознаёт речь через Whisper, затем определяет тональность по тексту. Бот показывает расшифровку, код класса и пояснение. [Контракт HTTP](openapi.json).
 
-В первом терминале запустите сервер с экспортированной моделью и случайным общим ключом.
+В первом терминале запустите сервер Waitress с экспортированной моделью и случайным общим ключом.
 
 ```bash
-source .venv/bin/activate
-export CASE_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-python server.py
+export CASE_API_KEY="$(poetry run python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+poetry run python server.py
 ```
 
 Во втором терминале задайте тот же `CASE_API_KEY` и токен бота, полученный у [@BotFather](https://t.me/BotFather). Команда `read` ниже рассчитана на zsh.
 
 ```bash
-source .venv/bin/activate
 export CASE_API_KEY='вставьте значение из первого терминала'
 read -rs 'TELEGRAM_BOT_TOKEN?Токен BotFather: '
 export TELEGRAM_BOT_TOKEN
-python bot.py
+poetry run python bot.py
 ```
 
 По умолчанию сервер слушает `127.0.0.1:8000`. Если бот запущен на другой машине, задайте `SERVER_URL` с HTTPS-адресом сервера за обратным прокси. Для загрузки другого экспорта задайте `MODEL_DIR`.
@@ -61,7 +71,7 @@ python bot.py
 ### Локальная демонстрация
 
 ```bash
-python verify_demo.py
+poetry run python verify_demo.py
 ```
 
 Скрипт подаёт два аудиофайла обработчику бота и показывает ответы в терминале. Бот отправляет файлы на локальный сервер по HTTP. Для этой проверки токен Telegram не нужен. [Видео локального прогона](demo/demonstration.mp4).
